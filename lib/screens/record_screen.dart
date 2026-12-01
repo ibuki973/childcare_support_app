@@ -1,6 +1,7 @@
 // lib/screens/record_screen.dart
 import 'package:flutter/material.dart';
 import '../records/simple_record_types.dart';
+import '../widgets/child_required.dart';
 import '../widgets/memo_buttons.dart';
 import '../widgets/simple_record_sheet.dart';
 
@@ -24,10 +25,14 @@ class RecordScreen extends StatelessWidget {
                     icon: Icon(t.icon),
                     label: Text(t.label),
                     onPressed: () async {
+                      // 子どもが未登録なら案内を出して記録させない
+                      final childId = await requireSelectedChildId(context);
+                      if (childId == null || !context.mounted) return;
+
                       final saved = await showSimpleRecordSheet(
                         context,
                         recordType: t,
-                        childId: 1, // 仮。登録済みの子どもの id
+                        childId: childId, // 選択中の子ども
                       );
                       if (saved && context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(

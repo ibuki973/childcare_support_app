@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import '../models/memo_category.dart';
 import 'memo_dialog.dart';
+import 'child_required.dart';
 
 // 起きる・寝る・病院・服薬・おやつ・予防接種などのボタンを横に並べる
 // 記録画面の下のアイコン列（ミルク・おむつ…）の後ろに置く想定
@@ -19,12 +20,17 @@ class MemoButtonRow extends StatelessWidget {
         for (final category in MemoCategory.values)
           MemoCategoryButton(
             category: category,
-            onTap: () => showMemoDialog(
-              context,
-              category: category,
-              date: date,
-              childId: childId,
-            ),
+            onTap: () async {
+              // childId が渡されていなければ選択中の子どもを使う（未登録なら案内を出す）
+              final id = childId ?? await requireSelectedChildId(context);
+              if (id == null || !context.mounted) return;
+              showMemoDialog(
+                context,
+                category: category,
+                date: date,
+                childId: id,
+              );
+            },
           ),
       ],
     );

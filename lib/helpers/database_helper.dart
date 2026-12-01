@@ -216,6 +216,57 @@ class DatabaseHelper {
     return await db.delete('records', where: 'id = ?', whereArgs: [id]);
   }
 
+    // 期間内の記録を時刻順に取得する（AIのツール用）。start は含み、end は含まない。
+  Future<List<CareRecord>> getRecordsInRange(
+    int childId,
+    DateTime start,
+    DateTime end, {
+    List<String>? types,
+    int? limit,
+  }) async {
+    final db = await instance.database;
+    final where = StringBuffer('child_id = ? AND recorded_at >= ? AND recorded_at < ?');
+    final args = <Object?>[childId, start.toIso8601String(), end.toIso8601String()];
+    if (types != null && types.isNotEmpty) {
+      where.write(' AND type IN (${List.filled(types.length, '?').join(',')})');
+      args.addAll(types);
+    }
+    final rows = await db.query(
+      'records',
+      where: where.toString(),
+      whereArgs: args,
+      orderBy: 'recorded_at ASC',
+      limit: limit,
+    );
+    return rows.map(CareRecord.fromMap).toList();
+  }
+
+  // 期間内のメモを日付順に取得する（AIのツール用）。start・end とも含む。
+  // 子ども未指定（child_id NULL）で保存されたメモも含める。
+  Future<List<Map<String, dynamic>>> getMemosInRange(
+    int childId,
+    DateTime start,
+    DateTime end, {
+    List<String>? categories,
+  }) async {
+    final db = await instance.database;
+    final where = StringBuffer(
+      'date >= ? AND date <= ? AND child_id = ?',
+    );
+    final args = <Object?>[dateKey(start), dateKey(end), childId];
+    if (categories != null && categories.isNotEmpty) {
+      where.write(' AND category IN (${List.filled(categories.length, '?').join(',')})');
+      args.addAll(categories);
+    }
+    return await db.query(
+      'memos',
+      columns: ['date', 'category', 'note'],
+      where: where.toString(),
+      whereArgs: args,
+      orderBy: 'date ASC',
+    );
+  }
+
   // ---- メモ（memos） ----
 
   // メモを探す条件を作る（childIdがnullのときは「IS NULL」で探す）
