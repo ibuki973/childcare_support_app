@@ -1,10 +1,17 @@
 // lib/main.dart
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/main_navigation_screen.dart';
-import 'screens/calendar_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // .env（APIキー）を読み込む。無くてもアプリ自体は起動し、AI画面で案内を出す。
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (e) {
+    debugPrint('.env を読み込めませんでした: $e');
+  }
   runApp(const MyApp());
 }
 

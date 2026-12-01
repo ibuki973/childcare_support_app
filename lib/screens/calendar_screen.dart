@@ -1,6 +1,7 @@
 // lib/screens/calendar_screen.dart
 import 'package:flutter/material.dart';
 import '../helpers/database_helper.dart';
+import '../widgets/child_required.dart';
 
 class CalendarScreen extends StatefulWidget {
   const CalendarScreen({super.key});
@@ -56,6 +57,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   // 選択した日付の日記入力・編集ダイアログを開く
   Future<void> _openDiaryDialog() async {
+    // 子どもが未登録なら案内を出して日記を書かせない
+    final childId = await requireSelectedChildId(context);
+    if (childId == null || !mounted) return;
+    if (childId != _currentChildId) {
+      setState(() => _currentChildId = childId);
+    }
+    
     final existingMemo = await DatabaseHelper.instance.getMemo(
       category: 'diary',
       date: _selectedDay,
