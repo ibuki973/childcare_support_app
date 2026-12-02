@@ -111,12 +111,27 @@ const injuryRecord = SimpleRecordType(
   memoHint: '状況や処置など（任意）',
 );
 
+const bathRecord = SimpleRecordType(
+  type: 'bath',
+  label: 'お風呂',
+  icon: Icons.bathtub_outlined,
+  fields: [
+    SimpleRecordField(
+      key:'style',
+      label: '入り方（任意）',
+      options:['湯舟', 'シャワー', '沐浴', '清拭'],
+    ),
+  ],
+  memoHint: 'お湯の温度や様子など',
+);
+
 /// 担当分の一覧。記録ボタンの並びに使う。
 const simpleRecordTypes = <SimpleRecordType>[
   toiletRecord,
   coughRecord,
   vomitRecord,
   injuryRecord,
+  bathRecord,
 ];
 
 SimpleRecordType? findSimpleRecordType(String type) {
