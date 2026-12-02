@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/memo_category.dart';
 import 'memo_dialog.dart';
 
-// 病院・服薬・おやつ・予防接種の4つのボタンを横に並べる
+// 病院・服薬・おやつ・予防接種・お風呂のボタンを横に並べる
 // 記録画面の下のアイコン列（ミルク・おむつ…）の後ろに置く想定
 class MemoButtonRow extends StatelessWidget {
   const MemoButtonRow({super.key, required this.date, this.childId});
@@ -13,20 +13,23 @@ class MemoButtonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final category in MemoCategory.values)
-          MemoCategoryButton(
-            category: category,
-            onTap: () => showMemoDialog(
-              context,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final category in MemoCategory.values)
+            MemoCategoryButton(
               category: category,
-              date: date,
-              childId: childId,
+              onTap: () => showMemoDialog(
+                context,
+                category: category,
+                date: date,
+                childId: childId,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
