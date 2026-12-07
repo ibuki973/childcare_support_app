@@ -1,6 +1,7 @@
 // lib/screens/record_screen.dart
 import 'package:flutter/material.dart';
 import '../records/simple_record_types.dart';
+import '../widgets/care_icon_buttons.dart';
 import '../widgets/child_required.dart';
 import '../widgets/memo_buttons.dart';
 import '../widgets/simple_record_sheet.dart';
@@ -47,7 +48,7 @@ class RecordScreen extends StatelessWidget {
         ),
 
         // 下のアイコン列（Figmaの白い角丸バー）
-        // ミルク・おむつ等のアイコンができたら、MemoButtonRowの前に並べる
+        // ミルク・おむつ → 病院・服薬・おやつ・予防接種 の順に並べる
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
           child: Container(
@@ -65,10 +66,20 @@ class RecordScreen extends StatelessWidget {
                 ),
               ],
             ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 33),
-              child: MemoButtonRow(date: DateTime.now()),
+            // 押したときに光る（波紋）が白いバーに隠れないようにする
+            child: Material(
+              type: MaterialType.transparency,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 33),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CareIconButtonRow(date: DateTime.now()), // ミルク・おむつ
+                    MemoButtonRow(date: DateTime.now()), // 病院・服薬・おやつ・予防接種
+                  ],
+                ),
+              ),
             ),
           ),
         ),
