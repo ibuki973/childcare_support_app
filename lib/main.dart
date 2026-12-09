@@ -35,6 +35,23 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
+
+      builder: (context, child){
+        if (child == null) return const SizedBox.shrink();
+        final width = MediaQuery.sizeOf(context).width;
+        if (width >= 600){
+          return ColoredBox(
+            color: const Color(0xFFF5F5F7),
+            child:Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 500),
+                child: child,
+              ),
+            ),
+          );
+      }
+        return child;
+      },
       home: const MainNavigationScreen(), // 共通ナビゲーション画面を表示
     );
   }
