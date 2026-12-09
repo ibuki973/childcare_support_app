@@ -42,10 +42,10 @@ class CareIconButtonRow extends StatelessWidget {
 
   // 子どもが登録されているか確かめてからポップアップを開く
   Future<void> _open(
-    BuildContext context, {
-    required String label,
-    required Future<bool> Function(int childId) open,
-  }) async {
+      BuildContext context, {
+        required String label,
+        required Future<bool> Function(int childId) open,
+      }) async {
     final childId = await requireSelectedChildId(context);
     if (childId == null || !context.mounted) return;
 

@@ -6,11 +6,11 @@ import '../models/memo_category.dart';
 
 // メモのポップアップを開く（Figmaのミルクのポップアップと同じ形）
 Future<void> showMemoDialog(
-  BuildContext context, {
-  required MemoCategory category,
-  required DateTime date,
-  int? childId,
-}) {
+    BuildContext context, {
+      required MemoCategory category,
+      required DateTime date,
+      int? childId,
+    }) {
   return showDialog(
     context: context,
     barrierColor: const Color(0x80333333), // 背景を暗くする
@@ -134,15 +134,28 @@ class _MemoDialogState extends State<MemoDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isTablet = size.width >= 600;
+
+    final double dialogWidth =
+    isTablet ? (size.width * 0.6).clamp(420.0, 520.0) : 297.0;
+    final double contentHeight =
+    isTablet ? (size.height * 0.34).clamp(300.0, 380.0) : 239.0;
+
     return Dialog(
       backgroundColor: widget.category.color,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.all(24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       child: SizedBox(
-        width: 297,
+        width: dialogWidth,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(17, 22, 17, 14),
+          padding: EdgeInsets.fromLTRB(
+            isTablet ? 24 : 17,
+            isTablet ? 28 : 22,
+            isTablet ? 24 : 17,
+            isTablet ? 20 : 14,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,18 +165,18 @@ class _MemoDialogState extends State<MemoDialog> {
                 padding: const EdgeInsets.only(left: 9),
                 child: Text(
                   widget.category.label,
-                  style: const TextStyle(
-                    fontSize: 20,
+                  style: TextStyle(
+                    fontSize: isTablet ? 24 : 20,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: isTablet ? 18 : 14),
 
               // メモ欄または時刻選択領域
               Container(
-                height: 239,
+                height: contentHeight,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -172,22 +185,26 @@ class _MemoDialogState extends State<MemoDialog> {
                 child: _loading
                     ? const Center(child: CircularProgressIndicator())
                     : widget.category.isTime
-                        ? _TimePickerContent(
-                            category: widget.category,
-                            time: _selectedTime,
-                            onTimeChanged: _onTimeChanged,
-                            onSetNow: _setNow,
-                          )
-                        : LinedMemoField(controller: _controller),
+                    ? _TimePickerContent(
+                  category: widget.category,
+                  time: _selectedTime,
+                  isTablet: isTablet,
+                  onTimeChanged: _onTimeChanged,
+                  onSetNow: _setNow,
+                )
+                    : LinedMemoField(
+                  controller: _controller,
+                  isTablet: isTablet,
+                ),
               ),
-              const SizedBox(height: 15),
+              SizedBox(height: isTablet ? 20 : 15),
 
               // OKボタン
               Align(
                 alignment: Alignment.centerRight,
                 child: SizedBox(
-                  width: 67,
-                  height: 32,
+                  width: isTablet ? 92 : 67,
+                  height: isTablet ? 42 : 32,
                   child: TextButton(
                     onPressed: _loading ? null : _save,
                     style: TextButton.styleFrom(
@@ -195,13 +212,13 @@ class _MemoDialogState extends State<MemoDialog> {
                       foregroundColor: Colors.black,
                       padding: EdgeInsets.zero,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(24),
                       ),
                     ),
-                    child: const Text(
+                    child: Text(
                       'OK',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: isTablet ? 22 : 20,
                         fontWeight: FontWeight.w300,
                       ),
                     ),
@@ -220,12 +237,14 @@ class _TimePickerContent extends StatelessWidget {
   const _TimePickerContent({
     required this.category,
     required this.time,
+    required this.isTablet,
     required this.onTimeChanged,
     required this.onSetNow,
   });
 
   final MemoCategory category;
   final TimeOfDay time;
+  final bool isTablet;
   final ValueChanged<TimeOfDay> onTimeChanged;
   final VoidCallback onSetNow;
 
@@ -233,26 +252,30 @@ class _TimePickerContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const SizedBox(height: 12),
+        SizedBox(height: isTablet ? 18 : 12),
         // ヘッダー行（アイコン＋タイトル＋現在時刻にするボタン）
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsets.symmetric(horizontal: isTablet ? 24 : 16),
           child: Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: isTablet ? 40 : 32,
+                height: isTablet ? 40 : 32,
                 decoration: BoxDecoration(
-                  color: category.color.withOpacity(0.15),
+                  color: category.color.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(category.icon, size: 18, color: category.color),
+                child: Icon(
+                  category.icon,
+                  size: isTablet ? 22 : 18,
+                  color: category.color,
+                ),
               ),
               const SizedBox(width: 8),
               Text(
                 '${category.label}時刻',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: isTablet ? 20 : 16,
                   fontWeight: FontWeight.bold,
                   color: category.color,
                 ),
@@ -260,29 +283,29 @@ class _TimePickerContent extends StatelessWidget {
               const Spacer(),
               InkWell(
                 onTap: onSetNow,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isTablet ? 14 : 10,
+                    vertical: isTablet ? 7 : 5,
                   ),
                   decoration: BoxDecoration(
-                    color: category.color.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(12),
+                    color: category.color.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
                         Icons.access_time_filled,
-                        size: 14,
+                        size: isTablet ? 16 : 14,
                         color: category.color,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '現在時刻',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: isTablet ? 14 : 12,
                           fontWeight: FontWeight.bold,
                           color: category.color,
                         ),
@@ -301,7 +324,7 @@ class _TimePickerContent extends StatelessWidget {
             data: CupertinoThemeData(
               textTheme: CupertinoTextThemeData(
                 dateTimePickerTextStyle: TextStyle(
-                  fontSize: 26,
+                  fontSize: isTablet ? 32 : 26,
                   fontWeight: FontWeight.w800,
                   color: category.color,
                 ),
@@ -333,9 +356,14 @@ class _TimePickerContent extends StatelessWidget {
 // ノートのように横線が引かれた入力欄
 // 文字が増えると線も増え、欄の中でスクロールできる
 class LinedMemoField extends StatelessWidget {
-  const LinedMemoField({super.key, required this.controller});
+  const LinedMemoField({
+    super.key,
+    required this.controller,
+    this.isTablet = false,
+  });
 
   final TextEditingController controller;
+  final bool isTablet;
 
   static const double lineHeight = 37; // 線と線の間隔（Figmaと同じ）
   static const double fontSize = 20;
@@ -352,7 +380,7 @@ class LinedMemoField extends StatelessWidget {
         child: TextField(
           controller: controller,
           maxLines: null, // 改行で何行でも書ける
-          minLines: 6,
+          minLines: isTablet ? 8 : 6,
           keyboardType: TextInputType.multiline,
           cursorColor: Colors.black,
           scrollPhysics: const NeverScrollableScrollPhysics(),
@@ -393,8 +421,8 @@ class _RuledLinesPainter extends CustomPainter {
 
     // 各行の下に線を引く（一番下の行は欄の端なので線なし）
     for (var y = padding.top + lineHeight;
-        y < size.height - padding.bottom - 1;
-        y += lineHeight) {
+    y < size.height - padding.bottom - 1;
+    y += lineHeight) {
       canvas.drawLine(
         Offset(padding.left, y),
         Offset(size.width - padding.right, y),
