@@ -23,6 +23,13 @@ class RecordScreen extends StatelessWidget {
               children: [
                 for (final t in simpleRecordTypes)
                   ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: t.color,
+                      foregroundColor: t.color.computeLuminance() < 0.45
+                          ? Colors.white
+                          : Colors.black87,
+                      side: const BorderSide(color: Colors.black26), // 白でも見えるように
+                    ),
                     icon: Icon(t.icon),
                     label: Text(t.label),
                     onPressed: () async {

@@ -1,6 +1,7 @@
 // lib/widgets/simple_record_sheet.dart
 // 簡易記録の入力ダイアログ（中央に出るモーダルウィンドウ）。選択肢をタップして「記録する」を押すだけで保存できる。
 // すべての項目は任意なので、何も選ばずに保存してもよい（素早く記録できる）。
+import 'package:flutter/cupertino.dart' show CupertinoPicker;
 import 'package:flutter/material.dart';
 
 import '../helpers/database_helper.dart';
@@ -52,6 +53,8 @@ class _SimpleRecordSheetState extends State<_SimpleRecordSheet> {
   final Map<String, Set<String>> _selected = {};
   final TextEditingController _memoController = TextEditingController();
   bool _saving = false;
+  double? _amount; // 体温などの数値（amountPicker がある記録だけ）
+  FixedExtentScrollController? _pickerController;
 
   @override
   void initState() {
@@ -60,11 +63,19 @@ class _SimpleRecordSheetState extends State<_SimpleRecordSheet> {
     final base = widget.day ?? now;
     // 日付は表示中の日、時刻は今の時刻を初期値にする
     _recordedAt = DateTime(base.year, base.month, base.day, now.hour, now.minute);
+
+    final picker = widget.recordType.amountPicker;
+    if (picker != null) {
+      _amount = picker.initial;
+      _pickerController =
+          FixedExtentScrollController(initialItem: picker.indexOf(picker.initial));
+    }
   }
 
   @override
   void dispose() {
     _memoController.dispose();
+    _pickerController?.dispose();
     super.dispose();
   }
 
@@ -118,6 +129,7 @@ class _SimpleRecordSheetState extends State<_SimpleRecordSheet> {
           childId: widget.childId,
           type: widget.recordType.type,
           recordedAt: _recordedAt,
+          amount: _amount,
           note: memo.isEmpty ? null : memo,
           extra: extra,
         ),
@@ -175,6 +187,32 @@ class _SimpleRecordSheetState extends State<_SimpleRecordSheet> {
               trailing: const Text('時刻を変更'),
               onTap: _pickTime,
             ),
+            if (t.amountPicker != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _amount == null ? '' : t.amountPicker!.format(_amount!),
+                style: textTheme.headlineMedium,
+              ),
+              SizedBox(
+                height: 130,
+                child: CupertinoPicker(
+                  scrollController: _pickerController,
+                  itemExtent: 40,
+                  onSelectedItemChanged: (i) => setState(
+                    () => _amount = t.amountPicker!.valueAt(i),
+                  ),
+                  children: [
+                    for (var i = 0; i < t.amountPicker!.count; i++)
+                      Center(
+                        child: Text(
+                          t.amountPicker!.format(t.amountPicker!.valueAt(i)),
+                          style: const TextStyle(fontSize: 22),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             for (final field in t.fields) ...[
               const SizedBox(height: 8),
               Text(field.label, style: textTheme.titleSmall),
