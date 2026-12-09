@@ -1,4 +1,4 @@
-// lib/records/simple_record_types.dart
+  // lib/records/simple_record_types.dart
 // 「簡易記録」の種類と選択肢の定義。
 // 新しい簡易記録を足すときは simpleRecordTypes に1件足すだけでよい。
 import 'package:flutter/material.dart';
@@ -21,22 +21,48 @@ class SimpleRecordField {
   });
 }
 
+/// 数値を回して選ぶ入力（体温など）。
+/// 例: 35.0〜42.0 を 0.1 刻み → min 35.0 / max 42.0 / step 0.1
+class AmountPicker {
+  final double min;
+  final double max;
+  final double step;
+  final double initial;
+  final String unit; // 表示用の単位。例: '°C'
+  final int decimals; // 表示する小数の桁数
+
+  const AmountPicker({
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.initial,
+    required this.unit,
+    this.decimals = 1,
+  });
+
+  int get count => ((max - min) / step).round() + 1;
+  double valueAt(int index) =>
+      double.parse((min + step * index).toStringAsFixed(decimals));
+  int indexOf(double value) =>
+      ((value - min) / step).round().clamp(0, count - 1);
+  String format(double value) => '${value.toStringAsFixed(decimals)}$unit';
+}
+
 class SimpleRecordType {
   final String type; // DBの type 列に入る値
   final String label;
   final IconData icon; // 仮アイコン。Figmaの画像に差し替える
-  final Color color; // 記録画面の下のバーで使う丸の色
+  final Color color; // 記録ボタンの色
   final List<SimpleRecordField> fields;
   final String memoHint;
+  final AmountPicker? amountPicker; // 数値を選ぶ記録だけ指定する
 
   const SimpleRecordType({
     required this.type,
     required this.label,
     required this.icon,
     this.color = const Color(0xFF9E9E9E),
-    required this.fields,
-    this.memoHint = 'メモ（任意）',
-  });
+    this.amountPicker,
 }
 
 const toiletRecord = SimpleRecordType(
@@ -44,6 +70,7 @@ const toiletRecord = SimpleRecordType(
   label: 'トイレ',
   color: Color(0xFF4FC3F7),
   icon: Icons.wc,
+  color: Color(0xFFFFFFFF),
   fields: [
     SimpleRecordField(
       key: 'kind',
@@ -64,6 +91,7 @@ const coughRecord = SimpleRecordType(
   label: 'せき',
   color: Color(0xFF90A4AE),
   icon: Icons.air,
+  color: Color(0xFF9E9E9E),
   fields: [
     SimpleRecordField(
       key: 'severity',
@@ -83,6 +111,7 @@ const vomitRecord = SimpleRecordType(
   label: '吐く',
   color: Color(0xFFA1887F),
   icon: Icons.sick_outlined,
+  color: Color(0xFF9C27B0),
   fields: [
     SimpleRecordField(
       key: 'amount',
@@ -102,6 +131,7 @@ const injuryRecord = SimpleRecordType(
   label: '怪我',
   color: Color(0xFFE57373),
   icon: Icons.healing,
+  color: Color(0xFFE53935),
   fields: [
     SimpleRecordField(
       key: 'part',
@@ -133,14 +163,39 @@ const bathRecord = SimpleRecordType(
   memoHint: 'お湯の温度や様子など',
 );
 
-/// 簡易記録の全種類。過去の記録の表示やAI相談で種類を調べるのに使う。
-/// （お風呂は下のバーの MemoCategory.bath で記録するが、過去の記録を読めるよう残す）
+const eatRecord = SimpleRecordType(
+  type: 'eat',
+  label: '食べる',
+  icon: Icons.restaurant,
+  color: Color(0xFFFF9800), // オレンジ
+  fields: [],
+  memoHint: '何を食べたかメモ（例: おかゆ、バナナ）',
+);
+
+const temperatureRecord = SimpleRecordType(
+  type: 'temperature',
+  label: '体温',
+  icon: Icons.thermostat,
+  color: Color(0xFFF15A22),
+  fields: [],
+  amountPicker: AmountPicker(
+    min: 35.0,
+    max: 42.0,
+    step: 0.1,
+    initial: 36.5,
+    unit: '°C',
+  ),
+);
+
+/// 担当分の一覧。記録ボタンの並びに使う。
 const simpleRecordTypes = <SimpleRecordType>[
   toiletRecord,
   coughRecord,
   vomitRecord,
   injuryRecord,
   bathRecord,
+  eatRecord,
+  temperatureRecord,
 ];
 
 /// 記録画面の下のバーに並べる簡易記録ボタン（お風呂は MemoCategory.bath があるので除く）
@@ -175,6 +230,14 @@ String summarizeSimpleRecord(CareRecord record) {
     } else if (v is String && v.isNotEmpty) {
       parts.add(v);
     }
+  }
+  final picker = t.amountPicker;
+  if (picker != null && record.amount != null) {
+    parts.add(picker.format(record.amount!)); // 体温: 36.5°C
+  }
+  final memo = record.note;
+  if (t.fields.isEmpty && picker == null && memo != null && memo.isNotEmpty) {
+    parts.add(memo); // 食べる: 何を食べたかのメモを要約に使う
   }
   final detail = parts.isEmpty ? '' : '（${parts.join('・')}）';
   return '${t.label}$detail';

@@ -24,8 +24,29 @@ class RecordScreen extends StatelessWidget {
 
     return Column(
       children: [
-        // 上の余白
-        SizedBox(height: size.height * topSpaceRatio),
+        // 簡易記録（トイレ・せき・吐く…）のボタン
+        Expanded(
+          child: Center(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final t in simpleRecordTypes)
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: t.color,
+                      foregroundColor: t.color.computeLuminance() < 0.45
+                          ? Colors.white
+                          : Colors.black87,
+                      side: const BorderSide(color: Colors.black26), // 白でも見えるように
+                    ),
+                    icon: Icon(t.icon),
+                    label: Text(t.label),
+                    onPressed: () async {
+                      // 子どもが未登録なら案内を出して記録させない
+                      final childId = await requireSelectedChildId(context);
+                      if (childId == null || !context.mounted) return;
 
         // 1日の回数のまとめ欄（今は仮の箱。あとで中身を作る）
         SizedBox(
