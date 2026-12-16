@@ -7,9 +7,10 @@ import 'diaper_dialog.dart';
 import 'milk_dialog.dart';
 
 class CareIconButtonRow extends StatelessWidget {
-  const CareIconButtonRow({super.key, required this.date});
+  const CareIconButtonRow({super.key, required this.date, this.size = 90});
 
   final DateTime date; // 記録画面で表示している日付
+  final double size; // ボタン1つの大きさ（縦横）
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +20,7 @@ class CareIconButtonRow extends StatelessWidget {
         _IconImageButton(
           asset: 'assets/images/milk_icon.png',
           label: 'ミルク',
+          size: size,
           onTap: () => _open(
             context,
             label: 'ミルク',
@@ -29,6 +31,7 @@ class CareIconButtonRow extends StatelessWidget {
         _IconImageButton(
           asset: 'assets/images/diaper_icon.png',
           label: 'おむつ',
+          size: size,
           onTap: () => _open(
             context,
             label: 'おむつ',
@@ -58,17 +61,19 @@ class CareIconButtonRow extends StatelessWidget {
   }
 }
 
-// Figmaのアイコン画像（90×90）をそのままボタンにする
+// Figmaのアイコン画像をそのままボタンにする（大きさは size で指定）
 class _IconImageButton extends StatelessWidget {
   const _IconImageButton({
     required this.asset,
     required this.label,
     required this.onTap,
+    required this.size,
   });
 
   final String asset;
   final String label;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -76,12 +81,12 @@ class _IconImageButton extends StatelessWidget {
       button: true,
       label: label,
       child: SizedBox(
-        width: 90,
-        height: 90,
+        width: size,
+        height: size,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
-          child: Image.asset(asset, width: 90, height: 90, fit: BoxFit.cover),
+          child: Image.asset(asset, width: size, height: size, fit: BoxFit.cover),
         ),
       ),
     );

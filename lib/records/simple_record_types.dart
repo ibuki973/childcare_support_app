@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/care_record.dart';
+import '../models/memo_category.dart';
 
 /// 選択肢1グループ分（例: 「程度」→ 軽い / ふつう / 強い）
 class SimpleRecordField {
@@ -24,6 +25,7 @@ class SimpleRecordType {
   final String type; // DBの type 列に入る値
   final String label;
   final IconData icon; // 仮アイコン。Figmaの画像に差し替える
+  final Color color; // 記録画面の下のバーで使う丸の色
   final List<SimpleRecordField> fields;
   final String memoHint;
 
@@ -31,6 +33,7 @@ class SimpleRecordType {
     required this.type,
     required this.label,
     required this.icon,
+    this.color = const Color(0xFF9E9E9E),
     required this.fields,
     this.memoHint = 'メモ（任意）',
   });
@@ -39,6 +42,7 @@ class SimpleRecordType {
 const toiletRecord = SimpleRecordType(
   type: 'toilet',
   label: 'トイレ',
+  color: Color(0xFF4FC3F7),
   icon: Icons.wc,
   fields: [
     SimpleRecordField(
@@ -58,6 +62,7 @@ const toiletRecord = SimpleRecordType(
 const coughRecord = SimpleRecordType(
   type: 'cough',
   label: 'せき',
+  color: Color(0xFF90A4AE),
   icon: Icons.air,
   fields: [
     SimpleRecordField(
@@ -76,6 +81,7 @@ const coughRecord = SimpleRecordType(
 const vomitRecord = SimpleRecordType(
   type: 'vomit',
   label: '吐く',
+  color: Color(0xFFA1887F),
   icon: Icons.sick_outlined,
   fields: [
     SimpleRecordField(
@@ -94,6 +100,7 @@ const vomitRecord = SimpleRecordType(
 const injuryRecord = SimpleRecordType(
   type: 'injury',
   label: '怪我',
+  color: Color(0xFFE57373),
   icon: Icons.healing,
   fields: [
     SimpleRecordField(
@@ -114,6 +121,7 @@ const injuryRecord = SimpleRecordType(
 const bathRecord = SimpleRecordType(
   type: 'bath',
   label: 'お風呂',
+  color: Color(0xFFB3E1B8),
   icon: Icons.bathtub_outlined,
   fields: [
     SimpleRecordField(
@@ -125,13 +133,22 @@ const bathRecord = SimpleRecordType(
   memoHint: 'お湯の温度や様子など',
 );
 
-/// 担当分の一覧。記録ボタンの並びに使う。
+/// 簡易記録の全種類。過去の記録の表示やAI相談で種類を調べるのに使う。
+/// （お風呂は下のバーの MemoCategory.bath で記録するが、過去の記録を読めるよう残す）
 const simpleRecordTypes = <SimpleRecordType>[
   toiletRecord,
   coughRecord,
   vomitRecord,
   injuryRecord,
   bathRecord,
+];
+
+/// 記録画面の下のバーに並べる簡易記録ボタン（お風呂は MemoCategory.bath があるので除く）
+const simpleRecordButtonTypes = <SimpleRecordType>[
+  toiletRecord,
+  coughRecord,
+  vomitRecord,
+  injuryRecord,
 ];
 
 SimpleRecordType? findSimpleRecordType(String type) {
@@ -145,7 +162,10 @@ SimpleRecordType? findSimpleRecordType(String type) {
 /// 例: 「せき（強い・乾いたせき）」「トイレ（おしっこ・うんち／トイレでできた）」
 String summarizeSimpleRecord(CareRecord record) {
   final t = findSimpleRecordType(record.type);
-  if (t == null) return record.type;
+  if (t == null) {
+    // 病院・服薬などメモ型の記録は、種類の名前だけ（内容は note に入っている）
+    return MemoCategory.fromRecordType(record.type)?.label ?? record.type;
+  }
 
   final parts = <String>[];
   for (final f in t.fields) {

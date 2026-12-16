@@ -1,7 +1,6 @@
 // lib/screens/main_navigation_screen.dart
 import 'package:flutter/material.dart';
 import '../helpers/database_helper.dart';
-import 'home_screen.dart';
 import 'record_screen.dart';
 import 'setting_screen.dart';
 import 'ai_screen.dart';
@@ -15,7 +14,8 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // 現在選択されているタブのインデックス（0: Home, 1: Record, 2: Calendar, 3: Setting）
+  // 現在選択されているタブのインデックス（0: Record, 1: Calendar, 2: Setting）
+  // アプリを開いたときは記録画面（0）を表示する
   int _currentIndex = 0;
 
   // 表示用の子ども情報
@@ -24,7 +24,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   // フッターで切り替える画面のリスト
   final List<Widget> _screens = const [
-    HomeScreen(),
     RecordScreen(),
     CalendarScreen(),
     SettingScreen(),
@@ -232,10 +231,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           _loadChildInfo();
         },
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home),
-            label: 'Home',
-          ),
           BottomNavigationBarItem(
             icon: Icon(Icons.edit_note),
             label: 'Record',

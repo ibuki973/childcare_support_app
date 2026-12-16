@@ -24,8 +24,16 @@ class AiTools {
 
   /// OpenAI（Responses API）に渡すツール定義
   static List<Map<String, dynamic>> get definitions {
-    final recordTypes =
-        simpleRecordTypes.map((t) => '${t.type}(${t.label})').join(', ');
+    final recordTypes = [
+      'milk(ミルク)',
+      'diaper(おむつ)',
+      for (final t in simpleRecordTypes) '${t.type}(${t.label})',
+      // 病院・服薬・おやつ・予防接種・お風呂は、内容を note に入れて records に保存している
+      for (final c in MemoCategory.values)
+        // お風呂（bath）は簡易記録にも同じ type があるので二重に書かない
+        if (c.isRecord && findSimpleRecordType(c.name) == null)
+          '${c.name}(${c.label}・内容は note)',
+    ].join(', ');
     final memoTypes =
         memoCategories.entries.map((e) => '${e.key}(${e.value})').join(', ');
 
@@ -62,7 +70,8 @@ class AiTools {
         'type': 'function',
         'name': 'get_memos',
         'description': '選択中の子どものメモ・日記を、期間を指定して日付順に取得する。'
-            '受診内容、飲んでいる薬、予防接種の履歴、その日の様子などを知りたいときに使う。'
+            'その日の様子（日記）や、起きた・寝た時刻を知りたいときに使う。'
+            '病院・服薬・おやつ・予防接種・お風呂は get_records にも記録がある（新しい記録はそちら）。'
             '種類: $memoTypes。一度に取得できるのは最大$maxDays日分。',
         'strict': true,
         'parameters': {

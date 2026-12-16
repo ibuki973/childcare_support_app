@@ -2,20 +2,32 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../helpers/database_helper.dart';
+import '../models/care_record.dart';
 import '../models/memo_category.dart';
 
 // メモのポップアップを開く（Figmaのミルクのポップアップと同じ形）
+//
+// ・起きる・寝る：その日の時刻を memos テーブルに保存する（今までどおり）
+// ・病院・服薬・おやつ・予防接種・お風呂：OKを押すたびに records テーブルへ
+//   「1回の記録」として保存し、記録画面のタイムラインに出す
+// ・record を渡すと、その記録の内容を開く（タイムラインでタップしたとき）。
+//   書き換えてOKを押すと、その記録を上書きする
 Future<void> showMemoDialog(
     BuildContext context, {
       required MemoCategory category,
       required DateTime date,
       int? childId,
+      CareRecord? record,
     }) {
   return showDialog(
     context: context,
     barrierColor: const Color(0x80333333), // 背景を暗くする
-    builder: (_) =>
-        MemoDialog(category: category, date: date, childId: childId),
+    builder: (_) => MemoDialog(
+      category: category,
+      date: date,
+      childId: childId,
+      record: record,
+    ),
   );
 }
 
@@ -25,11 +37,13 @@ class MemoDialog extends StatefulWidget {
     required this.category,
     required this.date,
     this.childId,
+    this.record,
   });
 
   final MemoCategory category;
   final DateTime date;
   final int? childId;
+  final CareRecord? record; // タイムラインから開いたときの記録（新しく記録するときは null）
 
   @override
   State<MemoDialog> createState() => _MemoDialogState();
@@ -51,6 +65,15 @@ class _MemoDialogState extends State<MemoDialog> {
   // 保存済みのメモがあれば読み込む
   // 読み込みに失敗しても、ぐるぐるで止まらないようにする
   Future<void> _loadMemo() async {
+    // 病院・服薬などは、1回ごとの記録。
+    // タイムラインから開いたときはその記録の内容、ボタンから開いたときは空欄にする
+    if (widget.category.isRecord) {
+      // initState の中ですぐ実行されるので、setState は使わずに直接書き換える
+      _controller.text = widget.record?.note ?? '';
+      _loading = false;
+      return;
+    }
+
     String? note;
     try {
       note = await DatabaseHelper.instance.getMemo(
@@ -100,6 +123,10 @@ class _MemoDialogState extends State<MemoDialog> {
 
   // OKボタン：保存して閉じる
   Future<void> _save() async {
+    if (widget.category.isRecord) {
+      await _saveRecord();
+      return;
+    }
     try {
       final noteToSave = widget.category.isTime
           ? '${_two(_selectedTime.hour)}:${_two(_selectedTime.minute)}'
@@ -114,6 +141,56 @@ class _MemoDialogState extends State<MemoDialog> {
     } catch (e) {
       debugPrint('メモの保存に失敗: $e');
       _showError('メモを保存できませんでした');
+      return; // 書いた内容が消えないよう、閉じずに残す
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
+  // 病院・服薬などを records テーブルに保存する
+  Future<void> _saveRecord() async {
+    final existing = widget.record;
+    final note = _controller.text.trim();
+    try {
+      if (existing != null) {
+        // タイムラインから開いた記録：内容だけ書き換える（時刻はそのまま）
+        await DatabaseHelper.instance.updateRecord(
+          CareRecord(
+            id: existing.id,
+            childId: existing.childId,
+            type: existing.type,
+            recordedAt: existing.recordedAt,
+            endedAt: existing.endedAt,
+            amount: existing.amount,
+            note: note.isEmpty ? null : note,
+            extra: existing.extra,
+          ),
+        );
+      } else {
+        final childId = widget.childId;
+        if (childId == null) {
+          _showError('子どもを登録してから記録してください');
+          return;
+        }
+        // 表示中の日付に、今の時刻で記録する
+        final now = DateTime.now();
+        await DatabaseHelper.instance.insertRecord(
+          CareRecord(
+            childId: childId,
+            type: widget.category.name, // hospital / medicine など
+            recordedAt: DateTime(
+              widget.date.year,
+              widget.date.month,
+              widget.date.day,
+              now.hour,
+              now.minute,
+            ),
+            note: note.isEmpty ? null : note,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('記録の保存に失敗: $e');
+      _showError('記録を保存できませんでした');
       return; // 書いた内容が消えないよう、閉じずに残す
     }
     if (mounted) Navigator.pop(context);
@@ -164,7 +241,12 @@ class _MemoDialogState extends State<MemoDialog> {
               Padding(
                 padding: const EdgeInsets.only(left: 9),
                 child: Text(
-                  widget.category.label,
+                  // タイムラインから開いたときは、記録した時刻も出す（例：病院 10:05）
+                  widget.record == null
+                      ? widget.category.label
+                      : '${widget.category.label}  '
+                          '${_two(widget.record!.recordedAt.hour)}:'
+                          '${_two(widget.record!.recordedAt.minute)}',
                   style: TextStyle(
                     fontSize: isTablet ? 24 : 20,
                     fontWeight: FontWeight.w800,

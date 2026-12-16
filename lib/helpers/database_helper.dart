@@ -18,6 +18,11 @@ class DatabaseHelper {
     selectedChildIdNotifier.value = id;
   }
 
+  // 記録やメモが保存・削除されるたびに1ずつ増える番号。
+  // 記録画面のタイムラインはこれを見て、表示を読み込み直す。
+  final ValueNotifier<int> dataVersionNotifier = ValueNotifier<int>(0);
+  void _notifyDataChanged() => dataVersionNotifier.value++;
+
   DatabaseHelper._init();
 
   // 指定した月の子どもの日記（category = 'diary'）が存在する日付のセット（'YYYY-MM-DD'）を取得する
@@ -177,7 +182,9 @@ class DatabaseHelper {
   // 記録を1件保存する
   Future<int> insertRecord(CareRecord record) async {
     final db = await instance.database;
-    return await db.insert('records', record.toMap());
+    final id = await db.insert('records', record.toMap());
+    _notifyDataChanged();
+    return id;
   }
 
   // 指定した日の記録を時刻順に取得する。types を渡すと種類で絞り込める。
@@ -210,10 +217,26 @@ class DatabaseHelper {
     return rows.map(CareRecord.fromMap).toList();
   }
 
+  // 記録を書き換える（メモの内容の修正など）
+  Future<int> updateRecord(CareRecord record) async {
+    final db = await instance.database;
+    final count = await db.update(
+      'records',
+      record.toMap(),
+      where: 'id = ?',
+      whereArgs: [record.id],
+    );
+    _notifyDataChanged();
+    return count;
+  }
+
   // 記録を削除する（入力ミスの取り消し用）
   Future<int> deleteRecord(int id) async {
     final db = await instance.database;
-    return await db.delete('records', where: 'id = ?', whereArgs: [id]);
+    final count =
+        await db.delete('records', where: 'id = ?', whereArgs: [id]);
+    _notifyDataChanged();
+    return count;
   }
 
     // 期間内の記録を時刻順に取得する（AIのツール用）。start は含み、end は含まない。
@@ -318,6 +341,7 @@ class DatabaseHelper {
 
     if (note.trim().isEmpty) {
       await db.delete('memos', where: where, whereArgs: whereArgs);
+      _notifyDataChanged();
       return;
     }
 
@@ -337,5 +361,6 @@ class DatabaseHelper {
         'updated_at': now,
       });
     }
+    _notifyDataChanged();
   }
 }

@@ -23,4 +23,17 @@ enum MemoCategory {
   final Color color;
   final IconData icon;
   final bool isTime;
+
+  /// true なら、書いた内容を records テーブルに「1回の記録」として保存し、
+  /// 記録画面のタイムラインに出す（病院・服薬・おやつ・予防接種・お風呂）。
+  /// records の type には category.name（hospital など）が入る。
+  bool get isRecord => !isTime;
+
+  /// records の type（hospital など）から種類を探す。見つからなければ null
+  static MemoCategory? fromRecordType(String type) {
+    for (final c in MemoCategory.values) {
+      if (c.isRecord && c.name == type) return c;
+    }
+    return null;
+  }
 }
